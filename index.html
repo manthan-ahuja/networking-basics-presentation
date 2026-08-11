@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Basics of Networking — Interactive Presentation</title>
+  <style>
+    :root {
+      --bg: #07110f;
+      --panel: #0d1d1a;
+      --panel-2: #102a25;
+      --ink: #f2fff9;
+      --muted: #9cc7ba;
+      --soft: #58766d;
+      --accent: #37e6a1;
+      --accent-2: #f8cf5a;
+      --danger: #ff7468;
+      --line: rgba(242, 255, 249, 0.14);
+      --shadow: 0 24px 80px rgba(0, 0, 0, 0.35);
+      --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      --sans: "Segoe UI", Roboto, Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body {
+      font-family: var(--sans);
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 15% 18%, rgba(55, 230, 161, 0.16), transparent 28%),
+        radial-gradient(circle at 86% 82%, rgba(248, 207, 90, 0.11), transparent 30%),
+        var(--bg);
+      overflow: hidden;
+    }
+
+    .deck-shell {
+      height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+
+    .deck {
+      position: relative;
+      width: min(100%, calc(100vh * 16 / 9));
+      aspect-ratio: 16 / 9;
+      max-height: calc(100vh - 48px);
+      background: linear-gradient(145deg, rgba(13, 29, 26, 0.98), rgba(7, 17, 15, 0.98));
+      border: 1px solid var(--line);
+      border-radius: 28px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .deck::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(242,255,249,0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(242,255,249,0.035) 1px, transparent 1px);
+      background-size: 46px 46px;
+      mask-image: radial-gradient(circle at center, black, transparent 78%);
+      pointer-events: none;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      padding: 68px 82px 76px;
+      display: none;
+      grid-template-rows: auto 1fr;
+      gap: 34px;
+      isolation: isolate;
+    }
+
+    .slide.active { display: grid; animation: enter 380ms ease both; }
+
+    @keyframes enter {
+      from { opacity: 0; transform: translateY(10px) scale(0.992); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    header { display: flex; justify-content: space-between; align-items: flex-start; gap: 28px; }
+    .eyebrow {
+      font: 700 17px/1 var(--mono);
+      letter-spacing: .11em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 18px;
+    }
+    h1, h2 { margin: 0; letter-spacing: -0.055em; text-wrap: balance; }
+    h1 { font-size: clamp(48px, 6vw, 94px); line-height: .9; max-width: 980px; }
+    h2 { font-size: clamp(42px, 4.8vw, 72px); line-height: .95; max-width: 1050px; }
+    p { font-size: clamp(21px, 2vw, 31px); line-height: 1.34; color: var(--muted); margin: 0; }
+    strong { color: var(--ink); }
+    code, .chip { font-family: var(--mono); }
+
+    .slide-no { font: 700 20px/1 var(--mono); color: var(--soft); white-space: nowrap; }
+    .content { align-self: stretch; display: grid; gap: 26px; min-height: 0; }
+
+    .hero-layout { grid-template-columns: 1.06fr .94fr; align-items: center; }
+    .hero-card {
+      background: rgba(16, 42, 37, .72);
+      border: 1px solid var(--line);
+      border-radius: 26px;
+      padding: 34px;
+      min-height: 410px;
+      display: grid;
+      align-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .signal-ring {
+      width: 360px; height: 360px; border-radius: 999px;
+      border: 2px dashed rgba(55, 230, 161, .38);
+      display: grid; place-items: center; margin: auto;
+      animation: spin 24s linear infinite;
+    }
+    .signal-ring span {
+      width: 230px; height: 230px; border-radius: 999px;
+      border: 2px solid rgba(248, 207, 90, .45);
+      display: grid; place-items: center;
+    }
+    .router {
+      width: 112px; height: 82px; border-radius: 22px;
+      background: var(--accent); color: #04110d;
+      display: grid; place-items: center;
+      font: 900 38px/1 var(--mono);
+      box-shadow: 0 0 60px rgba(55, 230, 161, .22);
+      animation: spin 24s linear reverse infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .two-col { grid-template-columns: 1fr 1fr; align-items: stretch; }
+    .three-col { grid-template-columns: repeat(3, 1fr); }
+    .card, .mini-card, .flow-step, .layer, .quiz-card {
+      background: rgba(16, 42, 37, .76);
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      padding: 28px;
+    }
+    .card h3, .mini-card h3, .flow-step h3, .layer h3 { margin: 0 0 14px; font-size: 31px; letter-spacing: -.035em; }
+    .card p, .mini-card p, .flow-step p, .layer p { font-size: 23px; }
+    .mini-card { min-height: 180px; }
+
+    .list { display: grid; gap: 20px; }
+    .bullet { display: grid; grid-template-columns: 38px 1fr; gap: 18px; align-items: start; }
+    .dot {
+      width: 28px; height: 28px; margin-top: 6px; border-radius: 50%;
+      background: var(--accent); box-shadow: 0 0 0 8px rgba(55, 230, 161, .10);
+    }
+    .bullet p { font-size: 27px; }
+
+    .diagram { display: grid; place-items: center; gap: 20px; }
+    .network-map { width: 100%; height: 360px; position: relative; }
+    .node {
+      position: absolute; width: 132px; height: 88px; border-radius: 22px;
+      background: #122f2a; border: 1px solid rgba(55,230,161,.42);
+      display: grid; place-items: center; text-align: center;
+      font: 800 19px/1.1 var(--mono); color: var(--ink);
+    }
+    .node.router-node { background: var(--accent); color: #03120d; }
+    .node.server { border-color: rgba(248,207,90,.65); }
+    .line {
+      position: absolute; height: 3px; background: rgba(242,255,249,.26);
+      transform-origin: left center; border-radius: 999px;
+    }
+
+    .timeline { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; align-items: stretch; }
+    .flow-step { position: relative; min-height: 260px; }
+    .flow-step .num { font: 900 52px/1 var(--mono); color: var(--accent-2); margin-bottom: 22px; }
+
+    .layers { display: grid; gap: 12px; }
+    .layer { padding: 18px 24px; display: grid; grid-template-columns: 180px 1fr; gap: 24px; align-items: center; }
+    .layer h3 { margin: 0; font-size: 26px; color: var(--accent); }
+    .layer p { font-size: 21px; }
+
+    .protocol-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+    .chip {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-width: 86px; padding: 10px 14px; border-radius: 999px;
+      background: rgba(55, 230, 161, .12); color: var(--accent);
+      border: 1px solid rgba(55, 230, 161, .28);
+      font-weight: 800; margin-bottom: 14px;
+    }
+
+    .quiz-options { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; margin-top: 12px; }
+    button.option {
+      min-height: 88px; border: 1px solid var(--line); border-radius: 18px;
+      background: rgba(242,255,249,.055); color: var(--ink);
+      font: 750 22px/1.15 var(--sans); text-align: left; padding: 22px;
+      cursor: pointer; transition: .18s ease;
+    }
+    button.option:hover, button.option:focus { outline: none; border-color: var(--accent); transform: translateY(-2px); }
+    button.option.correct { background: rgba(55,230,161,.18); border-color: var(--accent); }
+    button.option.wrong { background: rgba(255,116,104,.16); border-color: var(--danger); }
+    .answer { min-height: 32px; font: 700 24px/1.3 var(--sans); color: var(--accent); }
+
+    .controls {
+      position: absolute; left: 32px; right: 32px; bottom: 24px;
+      display: flex; justify-content: space-between; align-items: center; z-index: 5;
+      pointer-events: none;
+    }
+    .controls button, .pill {
+      pointer-events: auto; border: 1px solid var(--line); border-radius: 999px;
+      background: rgba(7,17,15,.78); color: var(--ink); backdrop-filter: blur(8px);
+      min-height: 44px; padding: 0 18px; font: 800 15px/1 var(--mono);
+    }
+    .controls button { cursor: pointer; }
+    .controls button:hover, .controls button:focus { border-color: var(--accent); outline: none; }
+    .progress { position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: rgba(242,255,249,.08); }
+    .bar { height: 100%; width: 0; background: var(--accent); transition: width 220ms ease; }
+
+    .shortcut { position: absolute; top: 26px; right: 32px; color: var(--soft); font: 700 14px/1 var(--mono); }
+
+    @media (max-width: 850px) {
+      body { overflow: auto; }
+      .deck-shell { min-height: 100vh; height: auto; padding: 0; }
+      .deck { width: 100%; min-height: 100vh; aspect-ratio: auto; border-radius: 0; max-height: none; }
+      .slide { padding: 60px 24px 92px; position: relative; min-height: 100vh; }
+      .slide.active { display: grid; }
+      .hero-layout, .two-col, .three-col, .timeline, .protocol-grid, .quiz-options { grid-template-columns: 1fr; }
+      .signal-ring { width: 260px; height: 260px; }
+      .signal-ring span { width: 170px; height: 170px; }
+      .network-map { transform: scale(.82); transform-origin: top center; height: 320px; }
+      .layer { grid-template-columns: 1fr; }
+    }
+
+    @media print {
+      body { overflow: visible; background: white; }
+      .deck-shell { display: block; padding: 0; height: auto; }
+      .deck { width: 100%; max-height: none; box-shadow: none; border: 0; background: white; color: black; }
+      .slide { display: grid !important; position: relative; page-break-after: always; height: 100vh; color: black; background: white; }
+      .controls, .progress, .shortcut { display: none; }
+      p, .slide-no { color: #333; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="deck-shell">
+    <section class="deck" aria-label="Basics of Networking Presentation">
+      <div class="shortcut">← → / Space to navigate</div>
+
+      <article class="slide active" data-title="Title">
+        <header><div><div class="eyebrow">BSc IT • Networking 101</div><h1>Basics of Networking</h1></div><div class="slide-no">01 / 10</div></header>
+        <div class="content hero-layout">
+          <div class="list">
+            <p>A quick presentation-style website that explains how computers communicate, from devices and IP addresses to TCP, DNS, and security basics.</p>
+            <div class="bullet"><span class="dot"></span><p><strong>Goal:</strong> understand the core words used in networking interviews and exams.</p></div>
+            <div class="bullet"><span class="dot"></span><p><strong>Use:</strong> press arrow keys, Space, or the buttons below.</p></div>
+          </div>
+          <div class="hero-card" aria-hidden="true"><div class="signal-ring"><span><div class="router">NET</div></span></div></div>
+        </div>
+      </article>
+
+      <article class="slide" data-title="What is a network">
+        <header><div><div class="eyebrow">Definition</div><h2>What is a computer network?</h2></div><div class="slide-no">02 / 10</div></header>
+        <div class="content two-col">
+          <div class="card"><h3>Simple meaning</h3><p>A network is a group of devices connected together so they can share data, resources, and services.</p></div>
+          <div class="card"><h3>Daily examples</h3><div class="list"><div class="bullet"><span class="dot"></span><p>Phone connected to Wi‑Fi</p></div><div class="bullet"><span class="dot"></span><p>College lab computers sharing a printer</p></div><div class="bullet"><span class="dot"></span><p>Browser opening a website from a server</p></div></div></div>
+        </div>
+      </article>
+
+      <article class="slide" data-title="Network components">
+        <header><div><div class="eyebrow">Building blocks</div><h2>Main networking devices</h2></div><div class="slide-no">03 / 10</div></header>
+        <div class="content three-col">
+          <div class="mini-card"><span class="chip">NIC</span><h3>Network Interface Card</h3><p>Hardware that lets a device connect to a network using Ethernet or Wi‑Fi.</p></div>
+          <div class="mini-card"><span class="chip">Switch</span><h3>Connects local devices</h3><p>Forwards data inside a LAN using MAC addresses.</p></div>
+          <div class="mini-card"><span class="chip">Router</span><h3>Connects networks</h3><p>Sends packets between different networks, like home Wi‑Fi and the Internet.</p></div>
+        </div>
+      </article>
+
+      <article class="slide" data-title="LAN WAN Internet">
+        <header><div><div class="eyebrow">Network types</div><h2>LAN, WAN, and Internet</h2></div><div class="slide-no">04 / 10</div></header>
+        <div class="content two-col">
+          <div class="diagram card">
+            <div class="network-map" aria-label="Simple network diagram">
+              <div class="line" style="left: 210px; top: 85px; width: 230px; transform: rotate(13deg);"></div>
+              <div class="line" style="left: 210px; top: 245px; width: 230px; transform: rotate(-13deg);"></div>
+              <div class="line" style="left: 520px; top: 166px; width: 230px;"></div>
+              <div class="node" style="left:40px; top:45px;">Laptop</div>
+              <div class="node" style="left:40px; top:220px;">Phone</div>
+              <div class="node router-node" style="left:395px; top:132px;">Router</div>
+              <div class="node server" style="left:760px; top:132px;">Internet</div>
+            </div>
+          </div>
+          <div class="list">
+            <div class="bullet"><span class="dot"></span><p><strong>LAN:</strong> small area network, like home, office, or computer lab.</p></div>
+            <div class="bullet"><span class="dot"></span><p><strong>WAN:</strong> connects large areas, cities, countries, branches.</p></div>
+            <div class="bullet"><span class="dot"></span><p><strong>Internet:</strong> a huge global network of networks.</p></div>
+          </div>
+        </div>
+      </article>
+
+      <article class="slide" data-title="IP and MAC">
+        <header><div><div class="eyebrow">Addressing</div><h2>IP address vs MAC address</h2></div><div class="slide-no">05 / 10</div></header>
+        <div class="content two-col">
+          <div class="card"><span class="chip">IP</span><h3>Logical address</h3><p>Used to find a device across networks. It can change when you move to another network.</p><p><code>Example: 192.168.1.10</code></p></div>
+          <div class="card"><span class="chip">MAC</span><h3>Physical address</h3><p>Unique hardware address of a network card. Used mainly inside the local network.</p><p><code>Example: A4:5E:60:12:AB:09</code></p></div>
+        </div>
+      </article>
+
+      <article class="slide" data-title="Packet journey">
+        <header><div><div class="eyebrow">How data moves</div><h2>Data travels as packets</h2></div><div class="slide-no">06 / 10</div></header>
+        <div class="content timeline">
+          <div class="flow-step"><div class="num">1</div><h3>Break</h3><p>Large data is split into smaller packets.</p></div>
+          <div class="flow-step"><div class="num">2</div><h3>Address</h3><p>Each packet gets source and destination info.</p></div>
+          <div class="flow-step"><div class="num">3</div><h3>Route</h3><p>Routers choose paths to move packets forward.</p></div>
+          <div class="flow-step"><div class="num">4</div><h3>Rebuild</h3><p>The receiver puts packets back in order.</p></div>
+        </div>
+      </article>
+
+      <article class="slide" data-title="Protocols">
+        <header><div><div class="eyebrow">Rules</div><h2>Common network protocols</h2></div><div class="slide-no">07 / 10</div></header>
+        <div class="content protocol-grid">
+          <div class="mini-card"><span class="chip">TCP</span><h3>Reliable delivery</h3><p>Checks order, retransmits lost data, used for web, email, file transfers.</p></div>
+          <div class="mini-card"><span class="chip">UDP</span><h3>Fast delivery</h3><p>No guaranteed delivery, useful for streaming, gaming, video calls, DNS queries.</p></div>
+          <div class="mini-card"><span class="chip">HTTP/S</span><h3>Web communication</h3><p>Browser and web server request/response system. HTTPS adds encryption.</p></div>
+          <div class="mini-card"><span class="chip">DNS</span><h3>Name to IP</h3><p>Converts names like google.com into IP addresses computers can use.</p></div>
+        </div>
+      </article>
+
+      <article class="slide" data-title="OSI model">
+        <header><div><div class="eyebrow">Model</div><h2>The OSI model in plain English</h2></div><div class="slide-no">08 / 10</div></header>
+        <div class="content layers">
+          <div class="layer"><h3>7 Application</h3><p>Apps and user services: browser, email, file transfer.</p></div>
+          <div class="layer"><h3>4 Transport</h3><p>TCP/UDP decides reliability and ports.</p></div>
+          <div class="layer"><h3>3 Network</h3><p>IP addressing and routing between networks.</p></div>
+          <div class="layer"><h3>2 Data Link</h3><p>MAC addressing and switching inside LAN.</p></div>
+          <div class="layer"><h3>1 Physical</h3><p>Cables, signals, Wi‑Fi radio, bits on the medium.</p></div>
+        </div>
+      </article>
+
+      <article class="slide" data-title="Security basics">
+        <header><div><div class="eyebrow">Safety</div><h2>Basic network security terms</h2></div><div class="slide-no">09 / 10</div></header>
+        <div class="content three-col">
+          <div class="mini-card"><span class="chip">Firewall</span><h3>Traffic filter</h3><p>Allows or blocks network traffic based on rules.</p></div>
+          <div class="mini-card"><span class="chip">Encryption</span><h3>Protects data</h3><p>Makes data unreadable to outsiders. HTTPS uses encryption.</p></div>
+          <div class="mini-card"><span class="chip">VPN</span><h3>Secure tunnel</h3><p>Creates encrypted connection through another network.</p></div>
+        </div>
+      </article>
+
+      <article class="slide" data-title="Quiz">
+        <header><div><div class="eyebrow">Quick check</div><h2>Mini quiz</h2></div><div class="slide-no">10 / 10</div></header>
+        <div class="content quiz-card">
+          <p><strong>Question:</strong> Which protocol is mainly used to convert a website name into an IP address?</p>
+          <div class="quiz-options">
+            <button class="option" data-answer="wrong">TCP</button>
+            <button class="option" data-answer="correct">DNS</button>
+            <button class="option" data-answer="wrong">FTP</button>
+            <button class="option" data-answer="wrong">MAC</button>
+          </div>
+          <div class="answer" id="answer" aria-live="polite"></div>
+          <p style="margin-top:auto">Tip for interviews: explain networking as <strong>devices + addresses + protocols + packets + security</strong>.</p>
+        </div>
+      </article>
+
+      <div class="controls" aria-label="Slide controls">
+        <button id="prev" type="button">← Prev</button>
+        <span class="pill" id="counter">1 / 10</span>
+        <button id="next" type="button">Next →</button>
+      </div>
+      <div class="progress" aria-hidden="true"><div class="bar" id="bar"></div></div>
+    </section>
+  </main>
+
+  <script>
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    const prev = document.getElementById('prev');
+    const next = document.getElementById('next');
+    const counter = document.getElementById('counter');
+    const bar = document.getElementById('bar');
+    let index = Number(localStorage.getItem('networkingDeckSlide') || 0);
+
+    function showSlide(nextIndex) {
+      index = Math.max(0, Math.min(slides.length - 1, nextIndex));
+      slides.forEach((slide, i) => slide.classList.toggle('active', i === index));
+      counter.textContent = `${index + 1} / ${slides.length}`;
+      bar.style.width = `${((index + 1) / slides.length) * 100}%`;
+      prev.disabled = index === 0;
+      next.disabled = index === slides.length - 1;
+      localStorage.setItem('networkingDeckSlide', String(index));
+      document.title = `${slides[index].dataset.title} — Basics of Networking`;
+    }
+
+    prev.addEventListener('click', () => showSlide(index - 1));
+    next.addEventListener('click', () => showSlide(index + 1));
+    document.addEventListener('keydown', (event) => {
+      if (['ArrowRight', ' ', 'PageDown'].includes(event.key)) { event.preventDefault(); showSlide(index + 1); }
+      if (['ArrowLeft', 'PageUp'].includes(event.key)) { event.preventDefault(); showSlide(index - 1); }
+      if (event.key === 'Home') showSlide(0);
+      if (event.key === 'End') showSlide(slides.length - 1);
+    });
+
+    document.querySelectorAll('.option').forEach(button => {
+      button.addEventListener('click', () => {
+        document.querySelectorAll('.option').forEach(b => b.classList.remove('correct', 'wrong'));
+        const correct = button.dataset.answer === 'correct';
+        button.classList.add(correct ? 'correct' : 'wrong');
+        if (!correct) document.querySelector('[data-answer="correct"]').classList.add('correct');
+        document.getElementById('answer').textContent = correct ? 'Correct — DNS maps domain names to IP addresses.' : 'Not quite — the correct answer is DNS.';
+      });
+    });
+
+    showSlide(index);
+  </script>
+</body>
+</html>
